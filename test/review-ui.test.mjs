@@ -46,6 +46,20 @@ function reviewFixture() {
   return {nodes,fixture,context,run:code=>vm.runInContext(code,context)};
 }
 
+test('progress shows a distinct E2B step and preserves simulated mode before and during checks',()=>{
+  const {nodes,run}=reviewFixture();
+  run(`state.visualCheck={mode:'simulated'};state.run.useE2B=true;state.run.status='rendering';renderProgress();`);
+  assert.match(nodes.get('progress-steps').innerHTML,/SIMULATED E2B \(local Chrome\)/);
+  run(`state.run.status='checking';state.run.progress={visual:{mode:'e2b',stage:'create',status:'started'},message:'Requesting an E2B sandbox for the visual check…'};renderProgress();`);
+  assert.match(nodes.get('progress-steps').innerHTML,/aria-current="step"[^]*Visual check · E2B sandbox/);
+  assert.equal(nodes.get('progress-message').textContent,'Requesting an E2B sandbox for the visual check…');
+  run(`state.run.progress={visual:{mode:'simulated',stage:'execute',status:'started'},message:'SIMULATED E2B: running visual checks in local Chrome…'};renderProgress();`);
+  assert.match(nodes.get('progress-steps').innerHTML,/aria-current="step"[^]*SIMULATED E2B/);
+  assert.match(nodes.get('progress-message').textContent,/SIMULATED E2B/);
+  run(`state.run.useE2B=false;state.run.progress={message:'Checking the complete version'};renderProgress();`);
+  assert.doesNotMatch(nodes.get('progress-steps').innerHTML,/E2B/);
+});
+
 test('polling unlocks the final review actions after a local request finishes', () => {
   const {nodes,run} = reviewFixture();
   run('requestBusy=true;renderReview();');

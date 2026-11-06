@@ -1940,3 +1940,8 @@ button.capability-pill:hover:not(:disabled) { text-decoration:underline; border-
 .stale-draft p { margin:8px 0 12px }
 .stale-draft .text-button { margin-left:12px }
 #discard-draft { margin-left:12px }
+
+.visual-option{border-top:1px solid var(--silver,#d8dce3);margin-top:24px;padding-top:20px}
+.visual-check-panel{margin:24px 0;padding:24px}
+.visual-evidence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.visual-evidence-grid article{min-width:0}.visual-evidence-grid img{width:100%;height:auto;border:1px solid #cbd1da;border-radius:6px}.visual-evidence-grid ul{padding-left:20px;font-size:14px}

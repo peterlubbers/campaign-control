@@ -10,7 +10,7 @@ const candidateDrafts = new Map();
 let revisionOpenKey = null;
 let resetTarget = null, resolutionTarget = null;
 let aiDraft = null, aiSaving = false, aiChoiceSignature = '';
-let state, view = 'home', selectedId, requestBusy = false, refreshing = false, reviewSignature = '', librarySignature = '', toastTimer, lastProgress = '', pendingRun = false, demoMode = false, demoModeLoaded = false;
+let state, view = 'home', selectedId, requestBusy = false, refreshing = false, reviewSignature = '', librarySignature = '', toastTimer, lastProgress = '', pendingRun = false, demoMode = false, demoModeLoaded = false, useE2B = false;
 // Multi-launch state: chooser is the workspace launch list; launch is the identity of the campaign currently open.
 let chooser = null, launch = null, csrfToken = '', pendingConnectionId = null, reconnectTarget = null, activeJob = null, disconnectTarget = null;
 let connectingDrive = false;
@@ -154,6 +154,9 @@ function updateMode() {
   const enabled = showingRun ? (runScope.initialAssetIds || runScope.assetIds).length < runScope.inventoryCount : demoMode;
   $('demo-mode').checked = enabled;
   $('demo-mode').disabled = locked;
+  $('use-e2b').checked = showingRun ? Boolean(state.run.useE2B) : useE2B;
+  $('use-e2b').disabled = locked;
+  $('e2b-availability').textContent = state.visualCheck?.message || 'E2B setup has not been checked.';
   const assets = showingRun ? scopeAssets() : enabled ? state.assets.filter(a => representativeIds().includes(a.id)) : state.assets;
   // A recorded version keeps its own inventory count; the next update counts the current inventory.
   const inventory = showingRun ? runScope.inventoryCount : state.assets.length;
@@ -214,7 +217,9 @@ function processingReceipt() {
 function renderProgress() {
   const run = state.run;
   const stages = [['interpreting','Interpreting your brief'],['proposing','Revising copy and publisher metadata'],['rendering','Producing the new asset files'],['checking','Checking the complete version']];
-  const current = stages.findIndex(([key]) => key === run?.status);
+  const visualProgress = run?.status === 'checking' && run?.progress?.visual;
+  if (run?.useE2B) stages.push(['visual', (visualProgress?.mode || state.visualCheck?.mode) === 'simulated' ? 'Visual check · SIMULATED E2B (local Chrome)' : 'Visual check · E2B sandbox']);
+  const current = stages.findIndex(([key]) => key === (visualProgress ? 'visual' : run?.status));
   $('progress-eyebrow').textContent = run ? `${run.version} / NEW VERSION` : 'STARTING NEW VERSION';
   $('progress-scope').textContent = run?.scope ? `${versionModelText()} · ${run.scope.inventoryCount} assets inventoried · ${run.scope.assetIds.length} included in this release` : 'Checking the campaign and creating a new version.';
   $('progress-steps').innerHTML = stages.map(([key,label],i) => `<li class="${i < current ? 'done' : i === current ? 'active' : ''}"${i===current?' aria-current="step"':''}><span aria-hidden="true">${i < current ? '✓' : String(i+1).padStart(2,'0')}</span><span>${label}${i < current ? '<span class="sr-only"> — complete</span>' : ''}</span></li>`).join('');
@@ -260,7 +265,27 @@ function refreshDraftUI(run, asset) {
   if (card) card.textContent = reviewCardState(run, asset);
   renderReview();
 }
+function renderVisualCheck() {
+  const panel = $('visual-check-panel'), result = state.run?.visualCheck;
+  panel.hidden = !state.run?.useE2B;
+  if (panel.hidden) {panel.innerHTML = '';return;}
+  const status = ['pass','fail'].includes(result?.status) ? result.status : 'unavailable';
+  const label = {pass:'✓ Pass · limited checks',fail:'! Fail · review findings',unavailable:'— Unavailable'}[status];
+  const assets = result?.assets || [];
+  panel.innerHTML = `<div class="section-heading"><h2>E2B visual check</h2><span class="status-pill ${status === 'pass' ? 'ready' : 'warning'}">${label}</span></div>
+    ${result?.mode === 'simulated' ? '<p class="notice">SIMULATED test fixture — no E2B sandbox.</p>' : ''}
+    <p>${esc(result?.message || 'The check has not completed.')}</p>
+    <p class="help">Advisory: this does not block approval or certify design quality. Checks text presence, horizontal overflow and failed resources at 1280 × 900. Screenshots show the first viewport only; no mobile, PDF, video or graphic quality assessment.</p>
+    <p class="help">${assets.length} previews returned · ${Number(result?.includedCount || 0)} assets included in the update · maximum three HTML previews.</p>
+    <div class="visual-evidence-grid">${assets.map(asset => `<article><h3>${esc(asset.id)} · ${asset.status === 'pass' ? '✓ Pass' : '! Fail'}</h3>
+      ${safeURL(asset.screenshotUrl) ? `<a href="${esc(safeURL(asset.screenshotUrl))}" target="_blank" rel="noopener"><img src="${esc(safeURL(asset.screenshotUrl))}" width="1280" height="900" loading="lazy" alt="Browser screenshot of ${esc(asset.id)}, first desktop viewport"></a>` : '<p>No screenshot available.</p>'}
+      <ul>${(asset.checks || []).map(check => `<li>${check.status === 'pass' ? '✓' : '!'} ${esc(check.message)}</li>`).join('')}</ul></article>`).join('')}</div>
+    <p class="help">Cleanup: ${esc(result?.cleanup || 'not started')}${result?.sandboxId ? ` · Sandbox: ${esc(result.sandboxId)}` : ''}.</p>
+    ${safeURL(result?.reportUrl) ? `<a href="${esc(safeURL(result.reportUrl))}" target="_blank" rel="noopener">View lifecycle and input fingerprints</a>` : ''}`;
+}
+
 function renderReview(force = false) {
+  renderVisualCheck();
   const run = state.run, assets = scopeAssets(), ids = reviewIds();
   if (!assets.some(asset=>asset.id===selectedId)) selectedId = nextUnreviewedId() || ids[0];
   const reviewedCount = ids.filter(id => run.reviews?.[id]?.candidateHash === run.candidateHash).length;
@@ -546,7 +571,7 @@ async function openLaunch(launchId) {
   try {
     launch = {workspaceId:chooser.workspace.id,launchId};
     // Per-launch interface state resets; unsaved drafts stay keyed to this launch's identity.
-    state = null; selectedId = null; reviewSignature = ''; librarySignature = ''; lastProgress = ''; pendingRun = false; demoModeLoaded = false; revisionOpenKey = null; aiDraft = null;
+    state = null; selectedId = null; reviewSignature = ''; librarySignature = ''; lastProgress = ''; pendingRun = false; demoModeLoaded = false; useE2B = false; revisionOpenKey = null; aiDraft = null;
     setView('loading'); $('loading-message').textContent = 'Cross-checking campaign sources and registered files…';
     state = await api('/api/state');
     if (!demoModeLoaded) adoptDemoDefault();
@@ -738,6 +763,7 @@ $('ai-provider').addEventListener('change',()=>{if(isBusy()||!aiDraft)return;aiD
 $('ai-model-list').addEventListener('change',event=>{if(isBusy()||!aiDraft||event.target.name!=='ai-model')return;aiDraft.model=event.target.value;renderAISettings();});
 $('ai-settings-form').addEventListener('submit',event=>{event.preventDefault();void saveAISettings();});
 $('demo-mode').addEventListener('change',()=>{demoMode=$('demo-mode').checked;updateMode();});
+$('use-e2b').addEventListener('change',()=>{useE2B=$('use-e2b').checked;updateMode();});
 $('campaign-button').addEventListener('click',openCampaign);
 $('toggle-update').addEventListener('click',()=>{if(!isBusy())setBriefExpanded($('update-editor').hidden,true);});
 $('background-button').addEventListener('click',()=>{setView('dashboard');dashboard();});
@@ -746,7 +772,7 @@ $('brief-length').textContent=`${defaultBrief.length} / 4,000`;
 $('brief-form').addEventListener('submit',event=>{event.preventDefault();if(isBusy())return;void guarded(async()=>{
   const brief=$('brief').value.trim();
   const reviewAssetIds=representativeIds();
-  const request={brief,reviewAssetIds,...(demoMode ? {assetIds:reviewAssetIds} : {})};
+  const request={brief,reviewAssetIds,useE2B,...(demoMode ? {assetIds:reviewAssetIds} : {})};
   pendingRun=true;setView('progress');$('progress-message').textContent='Reserving a new version and reading campaign sources…';
   try{await api('/api/runs',request);state=await api('/api/state');selectedId=null;reviewSignature='';renderProgress();}finally{pendingRun=false;}
 },{id:'update-button',label:'Updating…'});

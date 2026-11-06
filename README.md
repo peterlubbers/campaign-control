@@ -85,6 +85,19 @@ Starting another version clears current readiness and retains earlier releases. 
 
 If an AI audit flags a judgment you disagree with, use **Override AI finding**, enter your name and reason, and continue. The original finding stays visible and travels with the release record. **Exclude from launch** removes an asset and its companions from this release, with an explicit reason; **Include again** restores it. These decisions preserve completed reviews of unchanged assets. A representative asset you explicitly override is marked reviewed. Final release approval is still a separate human action. Missing files, failed output checks, and stale content cannot be overridden. Rechecking invalidates prior AI overrides. An excluded asset makes the package partial; it does not silently advance the whole campaign's product facts.
 
+## Optional E2B visual check
+
+**Use E2B** in the update form adds optional browser screenshots and limited checks
+to human review for up to three HTML copy previews. Results are advisory and bound
+to the exact candidate. Live use requires an explicitly enabled server, a prepared
+Playwright/Chromium template, credentials, and authorization for usage and uploads.
+A live synthetic E2B run was verified on 2026-11-06: three browser screenshots,
+the expected clean/overflow/blocked-image findings, and confirmed cleanup.
+Use `npm run review:visual` to view a saved successful live run in the approval UI
+without keys or another sandbox. Use `npm run demo:visual` for a fresh local
+rehearsal: real local Chrome screenshots, synthetic AI, simulated E2B.
+[Walkthrough and setup](docs/e2b-visual-check.md).
+
 ## Included example
 
 For faster local and Google Drive testing, [Pro500 Lite](fictitious-ai/campaigns/pro500-lite/README.md) provides **3 text-based assets in 18 files** (17 snapshot inputs). Upload that folder as-is. It is a separate, full-scope three-asset campaign, not the large sample's four-asset Demo mode.

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {createReadStream, watch} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomBytes, timingSafeEqual} from 'node:crypto';
+import {randomBytes, timingSafeEqual, createHash} from 'node:crypto';
 import {CampaignEngine, WorkflowError, containedFile} from './lib/engine.mjs';
 import {AISettings} from './lib/ai-settings.mjs';
 import {renderAsset} from './lib/render.mjs';
@@ -86,7 +86,7 @@ export async function createApplication({root = ROOT, campaignDir, brandPath = n
   const state = async selected => {
     const brand = await brandFor(selected);
     const launch = manager?.registry.launch(selected.launchId);
-    return {...selected.state(),aiSettings:aiSettings?.state() || null,versionProvider:aiSettings?.versionStatus(selected.run) || null,
+    return {...selected.state(),visualCheck:selected.visualCheck.availability(),aiSettings:aiSettings?.state() || null,versionProvider:aiSettings?.versionStatus(selected.run) || null,
       globalBusy:Boolean(manager?.lock),processingLock:manager?.lock ? {launchId:manager.lock.launchId,kind:manager.lock.kind,startedAt:manager.lock.startedAt} : null,
       launch:launch ? {id:launch.id,type:launch.type,status:launch.status,label:launch.label,lastSuccessfulRefreshAt:launch.lastSuccessfulRefreshAt || null} : null,
       capabilities:{aiSettings:Boolean(aiSettings),assetRevision:true,assetResolution:true,demoReset:selected.allowDemoReset,
@@ -216,13 +216,17 @@ export async function createApplication({root = ROOT, campaignDir, brandPath = n
       if (pathname.startsWith('/artifacts/')) {
         const relative = pathname.slice('/artifacts/'.length);
         if (manager && !selectedLaunchId) throw new WorkflowError('Artifact requires a launch identity.',404);
-        const files = selected.assets.flatMap(asset => [...(asset.sourceFiles || []),...(asset.candidateFiles || [])]);
+        const files = [...selected.assets.flatMap(asset => [...(asset.sourceFiles || []),...(asset.candidateFiles || [])]), ...(selected.visualReview()?.files || [])];
         const file=files.find(file=>file.artifactPath===relative);
         const download = selected.readyRelease?.archivePath === relative;
         if (!download && !file) throw new WorkflowError('Artifact is not part of this launch’s current review.',404);
         if (download) {
           await selected.refreshReadiness();
           if (!selected.readyRelease) throw new WorkflowError('Approval is no longer current. Review again before downloading.');
+        }
+        if (file?.role === 'visual-check-evidence') {
+          const bytes = await fs.readFile(await containedFile(selected.artifactDir,relative));
+          if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) throw new WorkflowError('Visual evidence changed; no valid screenshot is available.',409);
         }
         return await serveFile(request,response,await containedFile(file?.origin==='original' ? selected.campaignDir : selected.artifactDir,relative),{artifact:true,download});
       }

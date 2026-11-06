@@ -9,11 +9,21 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:visual": "node --test test/visual-*.test.mjs",
+    "test:visual:browser": "node --test test/browser/visual-check.browser.mjs",
+    "demo:visual": "node scripts/demo-visual.mjs",
+    "review:visual": "node scripts/review-visual.mjs"
   },
   "license": "0BSD",
   "repository": {
     "type": "git",
     "url": "https://github.com/peterlubbers/campaign-control.git"
+  },
+  "dependencies": {
+    "e2b": "2.59.0"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
   }
 }
