@@ -77,7 +77,12 @@ test('actual UI toggle yields visible, scoped screenshots and advisory findings 
   await page.waitForSelector('#launch-cards [data-open]',{timeout:10_000}).catch(async error=>{
     console.error('Synthetic UI diagnostics:',JSON.stringify({errors,body:await page.locator('body').innerText()}));throw error;
   });
+  assert.equal(await page.locator('#home-button > svg:visible, #home-button > img:visible').count(),1);
+  assert.equal(await page.locator('#product-mark').isVisible(),true);
   await page.locator('#launch-cards [data-open]').click();
+  await page.waitForSelector('#dashboard-view:not([hidden])');
+  assert.equal(await page.locator('#home-button > svg:visible, #home-button > img:visible').count(),1,'Campaign navigation must show exactly one header mark.');
+  assert.equal(await page.locator('#header-logo').isVisible(),true);
   await page.getByRole('button',{name:'Make an update'}).click();
   assert.equal(await page.locator('#use-e2b').isChecked(),false);
   await page.locator('#use-e2b').check();
@@ -93,6 +98,7 @@ test('actual UI toggle yields visible, scoped screenshots and advisory findings 
   await page.waitForSelector('#visual-check-panel:not([hidden]) img',{timeout:45_000});
   const panel=page.locator('#visual-check-panel');
   assert.match(await panel.innerText(),/Fail · review findings/);assert.match(await panel.innerText(),/SIMULATED/);
+  assert.equal(await page.locator('#home-button > svg:visible, #home-button > img:visible').count(),1);
   assert.equal(await panel.locator('img').count(),2);
   await page.waitForFunction(()=>[...document.querySelectorAll('#visual-check-panel img')].every(img=>img.complete && img.naturalWidth===1280));
   assert.equal(engine.run.approval,null);assert.equal(await page.locator('#approve-button').isDisabled(),true);
@@ -108,5 +114,9 @@ test('actual UI toggle yields visible, scoped screenshots and advisory findings 
   await page.waitForFunction(()=>document.getElementById('visual-check-panel').textContent.includes('earlier candidate'),{},{timeout:10_000});
   assert.equal(await panel.locator('img').count(),0);
   assert.equal(await panel.getByText('View lifecycle and input fingerprints').count(),0);
+  await page.locator('#home-button').click();
+  await page.waitForSelector('#chooser-view:not([hidden])');
+  assert.equal(await page.locator('#home-button > svg:visible, #home-button > img:visible').count(),1);
+  assert.equal(await page.locator('#product-mark').isVisible(),true);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
 });

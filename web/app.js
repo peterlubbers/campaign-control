@@ -36,7 +36,9 @@ function setView(next, focus = true) {
   for (const section of document.querySelectorAll('main>.view')) section.hidden = section.id !== `${next}-view`;
   const home = next === 'home' || next === 'chooser';
   $('brand-theme').href = home ? '/brand/default.css' : '/brand.css';
-  $('product-mark').hidden = !home;
+  // SVG does not reflect the HTML hidden property; toggle the attribute itself.
+  if (home) $('product-mark').removeAttribute('hidden');
+  else $('product-mark').setAttribute('hidden', '');
   $('header-logo').hidden = home;
   $('header-name').textContent = home ? 'Campaign Control' : state?.branding.company || 'Campaign Control';
   $('location-label').textContent = home ? (chooser ? 'Campaign workspace · launches' : 'Campaign workspace') : 'Campaign Control / ' + (state?.campaign.facts.product || 'Campaign');

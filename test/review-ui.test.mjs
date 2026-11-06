@@ -18,7 +18,7 @@ function reviewFixture() {
   function element(id) {
     if (!nodes.has(id)) nodes.set(id, {
       value:'', checked:false, disabled:false, hidden:false, textContent:'',listeners:{},open:false,dataset:{},
-      addEventListener(type,fn) {this.listeners[type]=fn;}, setAttribute() {}, focus() {}, scrollIntoView() {},
+      addEventListener(type,fn) {this.listeners[type]=fn;}, setAttribute() {}, removeAttribute() {}, focus() {}, scrollIntoView() {},
       showModal() {this.open=true;},close() {this.open=false;},
       insertAdjacentHTML(_position, html) {this.insertedHTML=(this.insertedHTML || '')+html;parseControls(html);},
       set innerHTML(html) {this.html = html; parseControls(html);},
