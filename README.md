@@ -77,7 +77,9 @@ npm ci
 npm run test:visual
 ```
 
-Builds are run on demand. These tests use synthetic fixtures and need no service credentials. They do not run the separate browser suite, call live E2B or AI services, render macOS-only assets, or deploy the app.
+Buildkite runs on pushes to branches in this repository and when same-repository pull requests are opened or updated. GitHub sends the push and pull-request events to the Buildkite pipeline; the [pipeline YAML](.buildkite/pipeline.yml) defines what runs. A pull request does not start a duplicate build for a commit and branch already tested. Pull requests from third-party forks do not run automatically. Maintainers can also start a build manually. If a check fails, open the `buildkite/campaign-control` status on the tested commit, then select the failed step in Buildkite to read its log. Full build details require access to the Buildkite workspace.
+
+These tests use synthetic fixtures and need no service credentials. They do not run the separate browser suite, call live E2B or AI services, render macOS-only assets, or deploy the app.
 
 ## Draft → review → ready to publish
 
