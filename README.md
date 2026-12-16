@@ -66,6 +66,19 @@ Selection changes lock during processing and saving. Each run records its concre
 
 The six-model catalog was checked against official documentation on **October 7, 2026**, after the hackathon. It changes through reviewed, tested app releases, not automatically. Pricing and maintenance details stay under **Model details and maintenance** in settings. [Catalog sources and maintenance](docs/ai-models.md).
 
+## Continuous integration
+
+The [Buildkite pipeline](.buildkite/pipeline.yml) runs the visual-check test suite on a clean Linux runner with Node.js 22. It records the result on the tested commit. The job log has the individual test results; a passing run also adds a short annotation in Buildkite.
+
+Run the same checks locally:
+
+```sh
+npm ci
+npm run test:visual
+```
+
+Builds are run on demand. These tests use synthetic fixtures and need no service credentials. They do not run the separate browser suite, call live E2B or AI services, render macOS-only assets, or deploy the app.
+
 ## Draft → review → ready to publish
 
 1. Open **Campaign Control** and choose a launch: the bundled **Pro500** folder, your own local campaign folder, or a connected **Google Drive** folder. Campaign Control then checks the existing inventory and opens the dashboard with campaign readiness and counts; **Browse assets** opens all 104 assets.

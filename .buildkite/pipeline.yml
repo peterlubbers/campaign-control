@@ -1,0 +1,5 @@
+steps:
+  - label: "Campaign Control visual checks"
+    image: "node:22"
+    command: >-
+      npm ci && npm run test:visual && buildkite-agent annotate --style success --context campaign-control "Campaign Control visual checks passed."
